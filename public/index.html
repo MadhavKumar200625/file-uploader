@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>File Upload App</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, system-ui;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      padding: 30px;
+      border-radius: 16px;
+      width: 380px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    }
+
+    h2, h3 {
+      margin-bottom: 15px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #2563eb;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.05);
+      padding: 8px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .file-item a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 13px;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      background: #22c55e;
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .copy-btn.copied {
+      background: #16a34a;
+    }
+
+    #app {
+      display: none;
+    }
+
+    .logout {
+      margin-top: 10px;
+      background: #ef4444;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <div id="login">
+    <h2>Login</h2>
+    <input id="username" placeholder="Username" />
+    <input id="password" type="password" placeholder="Password" />
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="app">
+    <h3>Upload File</h3>
+    <input type="file" id="file" />
+    <button onclick="upload()">Upload</button>
+
+    <h3>Your Files</h3>
+    <div id="files"></div>
+
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+
+</div>
+
+<script>
+const BASE_URL = window.location.origin + "/uploads/";
+
+async function login() {
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  const res = await fetch("/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+
+  if (res.ok) {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    loadFiles();
+  } else {
+    alert("Invalid login");
+  }
+}
+
+async function upload() {
+  const fileInput = document.getElementById("file");
+  if (!fileInput.files[0]) return alert("Select a file");
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  await fetch("/upload", {
+    method: "POST",
+    body: formData,
+  });
+
+  loadFiles();
+}
+
+async function loadFiles() {
+  const res = await fetch("/files");
+  const files = await res.json();
+
+  const container = document.getElementById("files");
+  container.innerHTML = "";
+
+  const username = document.getElementById("username").value;
+
+  files.forEach(f => {
+    const url = `${BASE_URL}${username}/${f}`;
+
+    const div = document.createElement("div");
+    div.className = "file-item";
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.innerText = f;
+
+    const btn = document.createElement("button");
+    btn.innerText = "Copy";
+    btn.className = "copy-btn";
+
+    btn.onclick = async () => {
+      await navigator.clipboard.writeText(url);
+      btn.innerText = "Copied";
+      btn.classList.add("copied");
+
+      setTimeout(() => {
+        btn.innerText = "Copy";
+        btn.classList.remove("copied");
+      }, 1500);
+    };
+
+    div.appendChild(link);
+    div.appendChild(btn);
+
+    container.appendChild(div);
+  });
+}
+
+function logout() {
+  window.location.href = "/logout";
+}
+</script>
+
+</body>
+</html>
